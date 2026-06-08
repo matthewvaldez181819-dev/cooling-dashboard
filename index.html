@@ -1,0 +1,1782 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Data Center Cooling & HVAC Infrastructure Dashboard</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;700&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #07111a;
+    --bg-soft: #0d1b29;
+    --panel: rgba(14, 27, 42, 0.82);
+    --panel-strong: rgba(11, 23, 36, 0.94);
+    --panel-border: rgba(126, 194, 227, 0.18);
+    --text: #edf7ff;
+    --muted: #9bb7c9;
+    --muted-2: #6f8696;
+    --teal: #4de0d2;
+    --cyan: #66b8ff;
+    --amber: #f5b659;
+    --lime: #78e08f;
+    --red: #ff7575;
+    --rose: #ff9d8d;
+    --shadow: 0 26px 70px rgba(0, 0, 0, 0.28);
+    --grid: rgba(126, 194, 227, 0.07);
+    --maxw: 1360px;
+  }
+
+  * {
+    box-sizing: border-box;
+  }
+
+  html {
+    scroll-behavior: smooth;
+  }
+
+  body {
+    margin: 0;
+    color: var(--text);
+    background:
+      radial-gradient(circle at 20% 0%, rgba(77, 224, 210, 0.14), transparent 30%),
+      radial-gradient(circle at 85% 15%, rgba(102, 184, 255, 0.16), transparent 28%),
+      linear-gradient(180deg, #07111a 0%, #091522 35%, #07111a 100%);
+    font-family: "Space Grotesk", "Avenir Next", "Segoe UI", sans-serif;
+    min-height: 100vh;
+  }
+
+  body::before {
+    content: "";
+    position: fixed;
+    inset: 0;
+    pointer-events: none;
+    background-image:
+      linear-gradient(var(--grid) 1px, transparent 1px),
+      linear-gradient(90deg, var(--grid) 1px, transparent 1px);
+    background-size: 30px 30px;
+    mask-image: linear-gradient(180deg, rgba(0,0,0,.6), transparent 90%);
+  }
+
+  a {
+    color: inherit;
+  }
+
+  .shell {
+    width: min(var(--maxw), calc(100vw - 28px));
+    margin: 0 auto;
+    padding: 28px 0 72px;
+  }
+
+  .hero {
+    position: relative;
+    overflow: hidden;
+    padding: 34px;
+    border-radius: 32px;
+    background:
+      linear-gradient(135deg, rgba(13, 27, 41, 0.96), rgba(6, 15, 24, 0.86)),
+      linear-gradient(120deg, rgba(77, 224, 210, 0.1), transparent 55%);
+    border: 1px solid rgba(126, 194, 227, 0.16);
+    box-shadow: var(--shadow);
+    backdrop-filter: blur(16px);
+  }
+
+  .hero::after {
+    content: "";
+    position: absolute;
+    inset: auto -10% -50% auto;
+    width: 42vw;
+    height: 42vw;
+    border-radius: 50%;
+    background: radial-gradient(circle, rgba(102, 184, 255, 0.16), transparent 65%);
+    pointer-events: none;
+  }
+
+  .kicker {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    padding: 8px 14px;
+    border-radius: 999px;
+    background: rgba(77, 224, 210, 0.09);
+    color: var(--teal);
+    font-size: 12px;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+  }
+
+  .mono {
+    font-family: "IBM Plex Mono", monospace;
+  }
+
+  h1, h2, h3 {
+    margin: 0;
+    font-weight: 700;
+    letter-spacing: -0.03em;
+  }
+
+  .hero-grid {
+    position: relative;
+    z-index: 1;
+    display: grid;
+    grid-template-columns: 1.4fr .9fr;
+    gap: 28px;
+    margin-top: 18px;
+  }
+
+  .hero h1 {
+    font-size: clamp(34px, 5vw, 64px);
+    line-height: .98;
+    max-width: 9.5ch;
+    margin-bottom: 18px;
+  }
+
+  .lede {
+    max-width: 70ch;
+    color: var(--muted);
+    font-size: 16px;
+    line-height: 1.7;
+  }
+
+  .hero-right {
+    display: grid;
+    gap: 14px;
+    align-content: start;
+  }
+
+  .signal-card {
+    padding: 18px 18px 16px;
+    border-radius: 22px;
+    background: rgba(255, 255, 255, 0.035);
+    border: 1px solid rgba(255,255,255,0.06);
+  }
+
+  .signal-card h3 {
+    font-size: 15px;
+    color: var(--muted);
+    margin-bottom: 10px;
+  }
+
+  .signal-line {
+    display: flex;
+    justify-content: space-between;
+    gap: 12px;
+    align-items: center;
+    padding: 8px 0;
+    border-bottom: 1px solid rgba(255,255,255,0.06);
+    font-size: 14px;
+  }
+
+  .signal-line:last-child {
+    border-bottom: none;
+  }
+
+  .chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 7px 12px;
+    border-radius: 999px;
+    font-size: 12px;
+    background: rgba(255,255,255,0.05);
+    color: var(--muted);
+  }
+
+  .chip.positive { color: var(--lime); }
+  .chip.watch { color: var(--amber); }
+  .chip.risk { color: var(--rose); }
+
+  .sticky-nav {
+    position: sticky;
+    top: 14px;
+    z-index: 20;
+    display: flex;
+    gap: 10px;
+    flex-wrap: wrap;
+    margin: 22px 0 24px;
+    padding: 10px;
+    border-radius: 20px;
+    background: rgba(7, 17, 26, 0.74);
+    backdrop-filter: blur(14px);
+    border: 1px solid rgba(126, 194, 227, 0.12);
+  }
+
+  .nav-link {
+    padding: 10px 14px;
+    border-radius: 999px;
+    text-decoration: none;
+    color: var(--muted);
+    font-size: 13px;
+    background: rgba(255,255,255,0.04);
+  }
+
+  .grid {
+    display: grid;
+    gap: 18px;
+  }
+
+  .kpi-grid {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    margin-bottom: 24px;
+  }
+
+  .panel {
+    position: relative;
+    overflow: hidden;
+    border-radius: 26px;
+    padding: 22px;
+    background: var(--panel);
+    border: 1px solid var(--panel-border);
+    box-shadow: var(--shadow);
+    backdrop-filter: blur(14px);
+  }
+
+  .panel::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(160deg, rgba(255,255,255,0.04), transparent 28%);
+    pointer-events: none;
+  }
+
+  .panel-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 18px;
+    margin-bottom: 18px;
+  }
+
+  .panel-title {
+    font-size: 24px;
+  }
+
+  .panel-copy {
+    color: var(--muted);
+    line-height: 1.65;
+    font-size: 14px;
+    max-width: 74ch;
+  }
+
+  .stat {
+    position: relative;
+    min-height: 148px;
+  }
+
+  .stat-label {
+    color: var(--muted);
+    font-size: 13px;
+    margin-bottom: 10px;
+  }
+
+  .stat-value {
+    font-size: clamp(30px, 4vw, 48px);
+    line-height: 1;
+    margin-bottom: 12px;
+  }
+
+  .stat-note {
+    color: var(--muted);
+    font-size: 13px;
+    line-height: 1.6;
+  }
+
+  .two-col {
+    grid-template-columns: 1.2fr .8fr;
+    margin-bottom: 24px;
+  }
+
+  .three-col {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    margin-bottom: 24px;
+  }
+
+  .section-tag {
+    color: var(--cyan);
+    font-size: 12px;
+    letter-spacing: .14em;
+    text-transform: uppercase;
+    margin-bottom: 8px;
+  }
+
+  .bar-stack {
+    display: grid;
+    gap: 12px;
+  }
+
+  .bar-row {
+    display: grid;
+    grid-template-columns: 180px 1fr 90px;
+    align-items: center;
+    gap: 12px;
+  }
+
+  .bar-label {
+    font-size: 14px;
+  }
+
+  .bar-track {
+    position: relative;
+    height: 14px;
+    border-radius: 999px;
+    overflow: hidden;
+    background: rgba(255,255,255,0.06);
+  }
+
+  .bar-fill {
+    position: absolute;
+    inset: 0 auto 0 0;
+    border-radius: inherit;
+  }
+
+  .bar-value {
+    text-align: right;
+    font-size: 13px;
+    color: var(--muted);
+  }
+
+  .legend {
+    display: flex;
+    gap: 12px;
+    flex-wrap: wrap;
+    margin-top: 14px;
+    color: var(--muted);
+    font-size: 12px;
+  }
+
+  .legend span {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .dot {
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    display: inline-block;
+  }
+
+  .scatter-wrap {
+    position: relative;
+    min-height: 440px;
+  }
+
+  .scatter-svg {
+    width: 100%;
+    height: 440px;
+    display: block;
+  }
+
+  .tooltip {
+    position: fixed;
+    z-index: 40;
+    pointer-events: none;
+    transform: translate(-50%, calc(-100% - 14px));
+    padding: 12px 14px;
+    border-radius: 16px;
+    background: rgba(6, 12, 20, 0.95);
+    border: 1px solid rgba(126, 194, 227, 0.18);
+    box-shadow: var(--shadow);
+    width: max-content;
+    max-width: 260px;
+    color: var(--text);
+    font-size: 13px;
+    line-height: 1.5;
+    opacity: 0;
+    transition: opacity .16s ease;
+  }
+
+  .tooltip.visible {
+    opacity: 1;
+  }
+
+  .value-chain {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 16px;
+  }
+
+  .chain-node {
+    padding: 18px;
+    border-radius: 20px;
+    background: rgba(255,255,255,0.04);
+    border: 1px solid rgba(255,255,255,0.06);
+  }
+
+  .chain-node h3 {
+    font-size: 18px;
+    margin-bottom: 10px;
+  }
+
+  .chain-node p {
+    margin: 0 0 10px;
+    color: var(--muted);
+    font-size: 13px;
+    line-height: 1.6;
+  }
+
+  .company-tags {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+
+  .company-tags span {
+    padding: 6px 10px;
+    border-radius: 999px;
+    background: rgba(77,224,210,0.08);
+    color: var(--teal);
+    font-size: 11px;
+  }
+
+  .heatmap-grid {
+    display: grid;
+    grid-template-columns: 220px repeat(4, minmax(0, 1fr));
+    gap: 10px;
+  }
+
+  .heatmap-head,
+  .heatmap-label,
+  .heatmap-cell {
+    padding: 12px 14px;
+    border-radius: 16px;
+    font-size: 13px;
+  }
+
+  .heatmap-head {
+    background: rgba(255,255,255,0.05);
+    color: var(--muted);
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+  }
+
+  .heatmap-label {
+    background: rgba(255,255,255,0.04);
+  }
+
+  .heatmap-cell {
+    text-align: center;
+    font-weight: 700;
+    cursor: default;
+    border: 1px solid rgba(255,255,255,0.04);
+  }
+
+  .portfolio-grid {
+    grid-template-columns: 1fr 1fr;
+  }
+
+  .portfolio-card {
+    padding: 18px;
+    border-radius: 22px;
+    background: rgba(255,255,255,0.04);
+    border: 1px solid rgba(255,255,255,0.06);
+  }
+
+  .portfolio-chart {
+    width: 170px;
+    aspect-ratio: 1;
+    border-radius: 50%;
+    margin: 8px auto 18px;
+    position: relative;
+  }
+
+  .portfolio-chart::after {
+    content: "";
+    position: absolute;
+    inset: 26px;
+    border-radius: 50%;
+    background: linear-gradient(180deg, #08131e, #0d1b29);
+    border: 1px solid rgba(126, 194, 227, 0.12);
+  }
+
+  .portfolio-legend {
+    display: grid;
+    gap: 8px;
+  }
+
+  .portfolio-legend-row {
+    display: flex;
+    justify-content: space-between;
+    gap: 12px;
+    font-size: 13px;
+    color: var(--muted);
+  }
+
+  .price-lab {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 16px;
+  }
+
+  .buy-card {
+    padding: 18px;
+    border-radius: 20px;
+    background: rgba(255,255,255,0.04);
+    border: 1px solid rgba(255,255,255,0.06);
+  }
+
+  .buy-card h3 {
+    font-size: 18px;
+    margin-bottom: 12px;
+  }
+
+  .price-line {
+    display: flex;
+    justify-content: space-between;
+    gap: 12px;
+    color: var(--muted);
+    font-size: 13px;
+    margin-bottom: 10px;
+  }
+
+  .range-track {
+    position: relative;
+    height: 16px;
+    border-radius: 999px;
+    background: rgba(255,255,255,0.06);
+    margin: 14px 0 12px;
+    overflow: hidden;
+  }
+
+  .range-zone {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    border-radius: 999px;
+  }
+
+  .range-marker {
+    position: absolute;
+    top: -4px;
+    width: 4px;
+    bottom: -4px;
+    background: #fff;
+    border-radius: 999px;
+    box-shadow: 0 0 0 4px rgba(255,255,255,0.08);
+  }
+
+  .filter-row {
+    display: flex;
+    gap: 12px;
+    flex-wrap: wrap;
+    margin-bottom: 16px;
+  }
+
+  .control {
+    appearance: none;
+    border: 1px solid rgba(126, 194, 227, 0.16);
+    background: rgba(255,255,255,0.04);
+    color: var(--text);
+    border-radius: 14px;
+    padding: 11px 14px;
+    font-family: inherit;
+    font-size: 14px;
+  }
+
+  .table-wrap {
+    overflow: auto;
+    border-radius: 20px;
+    border: 1px solid rgba(255,255,255,0.06);
+  }
+
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    min-width: 980px;
+    background: rgba(255,255,255,0.02);
+  }
+
+  th, td {
+    padding: 14px 16px;
+    text-align: left;
+    border-bottom: 1px solid rgba(255,255,255,0.06);
+    font-size: 13px;
+    vertical-align: top;
+  }
+
+  th {
+    position: sticky;
+    top: 0;
+    background: rgba(7, 17, 26, 0.96);
+    color: var(--muted);
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    font-size: 11px;
+  }
+
+  .rating-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 7px 10px;
+    border-radius: 999px;
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: .08em;
+  }
+
+  .rating-strong-buy { background: rgba(120, 224, 143, 0.12); color: var(--lime); }
+  .rating-buy { background: rgba(102, 184, 255, 0.12); color: var(--cyan); }
+  .rating-hold-buy-on-pullback,
+  .rating-hold-watch,
+  .rating-hold { background: rgba(245, 182, 89, 0.12); color: var(--amber); }
+
+  .accordion {
+    display: grid;
+    gap: 12px;
+  }
+
+  .detail-card {
+    border-radius: 22px;
+    overflow: hidden;
+    border: 1px solid rgba(255,255,255,0.06);
+    background: rgba(255,255,255,0.03);
+  }
+
+  .detail-card summary {
+    list-style: none;
+    cursor: pointer;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 16px;
+    padding: 18px 20px;
+  }
+
+  .detail-card summary::-webkit-details-marker {
+    display: none;
+  }
+
+  .detail-card summary .summary-left h3 {
+    font-size: 18px;
+    margin-bottom: 6px;
+  }
+
+  .detail-card summary .summary-left p {
+    margin: 0;
+    color: var(--muted);
+    font-size: 13px;
+  }
+
+  .caret {
+    width: 34px;
+    height: 34px;
+    border-radius: 50%;
+    display: grid;
+    place-items: center;
+    background: rgba(255,255,255,0.05);
+    color: var(--teal);
+    transition: transform .2s ease;
+  }
+
+  .detail-card[open] .caret {
+    transform: rotate(45deg);
+  }
+
+  .detail-body {
+    padding: 0 20px 20px;
+    display: grid;
+    gap: 16px;
+  }
+
+  .detail-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 12px;
+  }
+
+  .mini {
+    border-radius: 18px;
+    padding: 14px;
+    background: rgba(255,255,255,0.035);
+    border: 1px solid rgba(255,255,255,0.05);
+  }
+
+  .mini h4 {
+    margin: 0 0 8px;
+    font-size: 13px;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: var(--muted);
+  }
+
+  .mini p {
+    margin: 0;
+    color: var(--text);
+    line-height: 1.65;
+    font-size: 13px;
+  }
+
+  .callout-list {
+    display: grid;
+    gap: 10px;
+  }
+
+  .callout {
+    padding: 14px 16px;
+    border-radius: 18px;
+    background: rgba(255,255,255,0.04);
+    border: 1px solid rgba(255,255,255,0.05);
+    color: var(--muted);
+    font-size: 14px;
+    line-height: 1.65;
+  }
+
+  .footer-note {
+    margin-top: 26px;
+    color: var(--muted-2);
+    font-size: 12px;
+    line-height: 1.7;
+    text-align: center;
+  }
+
+  @media (max-width: 1120px) {
+    .hero-grid,
+    .two-col,
+    .portfolio-grid,
+    .three-col,
+    .value-chain,
+    .price-lab,
+    .detail-grid,
+    .kpi-grid {
+      grid-template-columns: 1fr;
+    }
+    .bar-row {
+      grid-template-columns: 1fr;
+    }
+    .heatmap-grid {
+      grid-template-columns: 1fr;
+    }
+    .heatmap-head {
+      display: none;
+    }
+  }
+
+  @media (max-width: 720px) {
+    .shell {
+      width: min(var(--maxw), calc(100vw - 16px));
+      padding-top: 18px;
+    }
+    .hero,
+    .panel {
+      padding: 18px;
+      border-radius: 22px;
+    }
+    .sticky-nav {
+      top: 8px;
+      margin-bottom: 18px;
+    }
+    .hero h1 {
+      max-width: none;
+    }
+  }
+</style>
+</head>
+<body>
+  <div class="shell">
+    <section class="hero" id="top">
+      <div class="kicker mono">Institutional Equity Research Dashboard · April 17, 2026</div>
+      <div class="hero-grid">
+        <div>
+          <h1>Data Center Cooling & HVAC Infrastructure Dashboard</h1>
+          <p class="lede">
+            An interactive, risk-adjusted dashboard built from the supplied institutional research report. The goal is not to own the loudest AI narrative, but to compare where thermal management, electrical infrastructure, and backup-power exposure stack up against valuation, downside protection, and scenario sensitivity.
+          </p>
+        </div>
+        <div class="hero-right">
+          <div class="signal-card">
+            <h3>Highest Conviction Now</h3>
+            <div class="signal-line"><span>nVent Electric</span><strong>NVT</strong></div>
+            <div class="signal-line"><span>Modine Manufacturing</span><strong>MOD</strong></div>
+            <div class="signal-line"><span>Cummins</span><strong>CMI</strong></div>
+          </div>
+          <div class="signal-card">
+            <h3>Research Framing</h3>
+            <div class="signal-line"><span>Core thermal bottleneck</span><span class="chip positive">Structural</span></div>
+            <div class="signal-line"><span>Most expensive pure-play</span><span class="chip risk">VRT</span></div>
+            <div class="signal-line"><span>Best downside protection</span><span class="chip watch">TT</span></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <nav class="sticky-nav">
+      <a class="nav-link" href="#overview">Overview</a>
+      <a class="nav-link" href="#value-chain">Value Chain</a>
+      <a class="nav-link" href="#comparison">Comparison Lab</a>
+      <a class="nav-link" href="#stress-test">Stress Test</a>
+      <a class="nav-link" href="#buy-zones">Buy Zones</a>
+      <a class="nav-link" href="#portfolios">Portfolios</a>
+      <a class="nav-link" href="#coverage">Coverage Table</a>
+      <a class="nav-link" href="#deep-dive">Deep Dive</a>
+    </nav>
+
+    <section id="overview">
+      <div class="grid kpi-grid">
+        <article class="panel stat">
+          <div class="stat-label">Best Value Pick</div>
+          <div class="stat-value">NVT</div>
+          <div class="stat-note">~19x forward P/E, liquid-cooling participation, and no legacy chiller narrative overhang.</div>
+        </article>
+        <article class="panel stat">
+          <div class="stat-label">Most Underfollowed</div>
+          <div class="stat-value">MOD</div>
+          <div class="stat-note">176% data center growth with a meaningful discount to consensus fair value targets.</div>
+        </article>
+        <article class="panel stat">
+          <div class="stat-label">Most Defensive</div>
+          <div class="stat-value">TT</div>
+          <div class="stat-note">Thermo King, services, and replacement cycles buffer the AI capex narrative better than peers.</div>
+        </article>
+        <article class="panel stat">
+          <div class="stat-label">Most Bubble-Exposed</div>
+          <div class="stat-value">VRT</div>
+          <div class="stat-note">Excellent business, but valuation leaves almost no margin for error if hyperscaler spending cools.</div>
+        </article>
+      </div>
+
+      <div class="grid two-col">
+        <article class="panel">
+          <div class="panel-head">
+            <div>
+              <div class="section-tag">Risk-Adjusted Ranking</div>
+              <h2 class="panel-title">Expected 12-Month Return</h2>
+            </div>
+            <div class="chip mono">Midpoint of report ranges</div>
+          </div>
+          <div id="ranking-bars" class="bar-stack"></div>
+          <div class="legend">
+            <span><i class="dot" style="background: var(--lime)"></i>Strong Buy</span>
+            <span><i class="dot" style="background: var(--cyan)"></i>Buy</span>
+            <span><i class="dot" style="background: var(--amber)"></i>Hold / Pullback</span>
+          </div>
+        </article>
+
+        <article class="panel">
+          <div class="panel-head">
+            <div>
+              <div class="section-tag">Macro Thesis</div>
+              <h2 class="panel-title">What’s Real vs. What’s Hype</h2>
+            </div>
+          </div>
+          <div class="callout-list">
+            <div class="callout"><strong>Real demand:</strong> hyperscaler AI capex, 50-100+ kW rack density, structural liquid-cooling adoption, and electricity growth from 176 TWh in 2023 toward 325-580 TWh by 2028.</div>
+            <div class="callout"><strong>Overhyped:</strong> the idea that every data center converts to liquid cooling immediately, or that all “AI-exposed” HVAC names are equally levered to the same economics.</div>
+            <div class="callout"><strong>Key nuance:</strong> direct-to-chip does not eliminate facility cooling. It shifts the architecture. CDUs, heat rejection, pumps, chillers, switchgear, UPS, and backup generation all remain essential.</div>
+            <div class="callout"><strong>Investment edge:</strong> own the same bottleneck exposure at 14-28x forward earnings instead of paying 70-85x for the obvious pure-play.</div>
+          </div>
+        </article>
+      </div>
+    </section>
+
+    <section id="value-chain">
+      <article class="panel">
+        <div class="panel-head">
+          <div>
+            <div class="section-tag">Industry Architecture</div>
+            <h2 class="panel-title">Cooling & Power Value-Chain Map</h2>
+            <p class="panel-copy">The stack below shows how the report frames the market. Chip-level liquid cooling is the fastest-growing layer, but the most durable economics often sit in adjacent power, controls, and installed-base service layers.</p>
+          </div>
+        </div>
+        <div id="value-chain-grid" class="value-chain"></div>
+      </article>
+    </section>
+
+    <section id="comparison">
+      <div class="grid two-col">
+        <article class="panel">
+          <div class="panel-head">
+            <div>
+              <div class="section-tag">Comparison Lab</div>
+              <h2 class="panel-title">Valuation Attractiveness vs. Downside Protection</h2>
+              <p class="panel-copy">Bubble size reflects overall conviction from the report’s scorecards. Upper-right names have the rare mix of tolerable valuation and scenario resilience.</p>
+            </div>
+          </div>
+          <div class="scatter-wrap">
+            <svg id="scatter-svg" class="scatter-svg" viewBox="0 0 720 440" aria-label="Valuation vs downside scatter plot"></svg>
+          </div>
+        </article>
+
+        <article class="panel">
+          <div class="panel-head">
+            <div>
+              <div class="section-tag">Signal Stack</div>
+              <h2 class="panel-title">Quick Read on the Top 7</h2>
+            </div>
+          </div>
+          <div class="callout-list" id="signal-stack"></div>
+        </article>
+      </div>
+    </section>
+
+    <section id="stress-test">
+      <article class="panel">
+        <div class="panel-head">
+          <div>
+            <div class="section-tag">AI Bubble Stress Test</div>
+            <h2 class="panel-title">Scenario Heatmap</h2>
+            <p class="panel-copy">Cell values use the midpoint of the stock-impact ranges in the report. Hovering a company or scenario cell surfaces the report’s qualitative framing.</p>
+          </div>
+        </div>
+        <div class="heatmap-grid" id="heatmap-grid"></div>
+      </article>
+    </section>
+
+    <section id="buy-zones">
+      <article class="panel">
+        <div class="panel-head">
+          <div>
+            <div class="section-tag">Entry Framework</div>
+            <h2 class="panel-title">Buy Zone Dashboard</h2>
+            <p class="panel-copy">Current prices are anchored to the report’s April 17, 2026 references. Each lane shows where the stock sits relative to the ideal-buy range, strong-buy zone, and “too expensive” threshold.</p>
+          </div>
+        </div>
+        <div class="price-lab" id="buy-zone-grid"></div>
+      </article>
+    </section>
+
+    <section id="portfolios">
+      <div class="grid portfolio-grid">
+        <article class="panel">
+          <div class="panel-head">
+            <div>
+              <div class="section-tag">Portfolio Construction</div>
+              <h2 class="panel-title">Basket Weights</h2>
+              <p class="panel-copy">Conservative emphasizes ballast. Balanced pairs valuation discipline with theme exposure. Aggressive is a concentrated bet on the AI infrastructure cycle.</p>
+            </div>
+          </div>
+          <div class="grid portfolio-grid" id="portfolio-grid"></div>
+        </article>
+
+        <article class="panel">
+          <div class="panel-head">
+            <div>
+              <div class="section-tag">Decision Layer</div>
+              <h2 class="panel-title">Action Buckets</h2>
+            </div>
+          </div>
+          <div class="callout-list">
+            <div class="callout"><strong>Buy now:</strong> NVT, MOD, and CMI are already inside or close to the report’s ideal buy ranges.</div>
+            <div class="callout"><strong>Wait for pullbacks:</strong> ETN, TT, and especially VRT offer cleaner setups only after meaningful valuation compression.</div>
+            <div class="callout"><strong>Most defensive trio:</strong> TT, CMI, and ETN rank highest for non-AI buffers and installed-base durability.</div>
+            <div class="callout"><strong>Most bubble-sensitive:</strong> VRT is the clearest multiple-compression candidate if AI capex pauses or insourcing accelerates.</div>
+          </div>
+        </article>
+      </div>
+    </section>
+
+    <section id="coverage">
+      <article class="panel">
+        <div class="panel-head">
+          <div>
+            <div class="section-tag">Coverage Universe</div>
+            <h2 class="panel-title">Public Company Coverage Table</h2>
+            <p class="panel-copy">Filtered from the report’s Americas, Europe, and Asia long list. Use the controls to focus by region or search a name/ticker.</p>
+          </div>
+        </div>
+        <div class="filter-row">
+          <select id="region-filter" class="control">
+            <option value="All">All Regions</option>
+            <option value="Americas">Americas</option>
+            <option value="Europe">Europe</option>
+            <option value="Asia">Asia</option>
+          </select>
+          <input id="search-filter" class="control" type="search" placeholder="Search ticker, company, or theme" />
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Region</th>
+                <th>Ticker</th>
+                <th>Company</th>
+                <th>Market Cap</th>
+                <th>Relevance</th>
+                <th>Exposure</th>
+                <th>Quality</th>
+                <th>Valuation</th>
+              </tr>
+            </thead>
+            <tbody id="coverage-body"></tbody>
+          </table>
+        </div>
+      </article>
+    </section>
+
+    <section id="deep-dive">
+      <article class="panel">
+        <div class="panel-head">
+          <div>
+            <div class="section-tag">Top 7 Investment Cases</div>
+            <h2 class="panel-title">Company Deep Dive</h2>
+            <p class="panel-copy">Each accordion condenses the report’s long-form thesis into business profile, valuation, downside protection, key risks, and bull/base/bear framing.</p>
+          </div>
+        </div>
+        <div class="accordion" id="deep-dive-accordion"></div>
+      </article>
+    </section>
+
+    <p class="footer-note">
+      Important disclaimer: This dashboard is a visual interpretation of the report text you provided on April 17, 2026. It is for informational and analytical purposes only and does not constitute investment advice or a solicitation to buy or sell any security.
+    </p>
+  </div>
+
+  <div id="tooltip" class="tooltip" aria-hidden="true"></div>
+
+<script>
+const dashboardData = {
+  summary: {
+    buyNow: ["NVT", "MOD", "CMI"],
+    wait: ["ETN", "TT", "VRT"],
+    defensive: ["TT", "CMI", "ETN"]
+  },
+  topCompanies: [
+    {
+      rank: 1,
+      company: "nVent Electric",
+      ticker: "NVT",
+      label: "Best Value",
+      theme: "Liquid cooling + electrical",
+      currentPrice: 42,
+      currentPriceText: "~$41–43",
+      expected12m: 22.5,
+      expected3yText: "18–25%",
+      rating: "Strong Buy",
+      investmentQuality: 7,
+      valuationAttractiveness: 9,
+      downsideProtection: 7,
+      overallConviction: 8,
+      dcExposure: "High / Direct",
+      nonAiProtection: "Strong",
+      replacementRisk: "Low",
+      marketCap: "~$14B",
+      idealBuy: [38, 42],
+      strongBuyBelow: 35,
+      tooExpensiveAbove: 60,
+      baseFairValue: 52,
+      bullFairValue: 65,
+      bearFairValue: 32,
+      business: "Electrical connection and protection platform with Data Solutions growing ~30%, plus enclosures, cable management, grounding, and liquid-cooling infrastructure.",
+      why: "Participates in liquid cooling without carrying legacy air-chiller narrative risk; benefits from rack density, cable management, and data center power connection growth.",
+      downside: "Industrial and infrastructure exposure outside AI, disciplined acquisitions, and no exposure to the areas most hurt by the Rubin cooling narrative.",
+      risks: "Integration risk on Trachte and EPG, construction/industrial slowdown, and lower backlog visibility than Vertiv.",
+      catalysts: "Data Solutions breakout, NVIDIA collaboration expansion, continued 9%+ organic growth, and valuation rerating toward 22–24x forward earnings.",
+      verdict: "Cheapest clean liquid-cooling beneficiary in the set.",
+      bullCase: "$55–60",
+      baseCase: "$48–52",
+      bearCase: "$33–36"
+    },
+    {
+      rank: 2,
+      company: "Modine Manufacturing",
+      ticker: "MOD",
+      label: "Best Underfollowed Name",
+      theme: "Thermal management / liquid cooling",
+      currentPrice: 127,
+      currentPriceText: "~$127",
+      expected12m: 27.5,
+      expected3yText: "20–28%",
+      rating: "Strong Buy",
+      investmentQuality: 7,
+      valuationAttractiveness: 9,
+      downsideProtection: 6,
+      overallConviction: 8,
+      dcExposure: "High / Direct",
+      nonAiProtection: "Moderate",
+      replacementRisk: "Medium",
+      marketCap: "~$4B",
+      idealBuy: [110, 125],
+      strongBuyBelow: 100,
+      tooExpensiveAbove: 185,
+      baseFairValue: 160,
+      bullFairValue: 195,
+      bearFairValue: 92,
+      business: "Airedale-led thermal management franchise with CRAC, CRAH, CDU, and hybrid cooling systems alongside cyclical automotive and off-highway thermal segments.",
+      why: "Data center revenue grew 176%; the market is underpricing how much the Airedale platform has shifted the company toward AI infrastructure.",
+      downside: "Commercial HVAC and eventual bottoming in Performance Technologies provide some offset, but protection is weaker than the diversified large-caps.",
+      risks: "Technology shift from air cooling to liquid cooling, capacity expansion execution, and continued drag from automotive and off-highway exposure.",
+      catalysts: "$180M+ AI infrastructure orders, India capacity ramp, margin recovery, and potential strategic interest from larger infrastructure buyers.",
+      verdict: "Highest upside torque among the names already inside their buy zone.",
+      bullCase: "$185–200",
+      baseCase: "$155–170",
+      bearCase: "$90–100"
+    },
+    {
+      rank: 3,
+      company: "Eaton Corporation",
+      ticker: "ETN",
+      label: "Best Quality Compounder",
+      theme: "Power + liquid cooling",
+      currentPrice: 393,
+      currentPriceText: "~$393",
+      expected12m: 9.5,
+      expected3yText: "12–18%",
+      rating: "Buy",
+      investmentQuality: 9,
+      valuationAttractiveness: 6,
+      downsideProtection: 8,
+      overallConviction: 8,
+      dcExposure: "High / Direct",
+      nonAiProtection: "Very Strong",
+      replacementRisk: "Low",
+      marketCap: "~$152B",
+      idealBuy: [340, 360],
+      strongBuyBelow: 310,
+      tooExpensiveAbove: 480,
+      baseFairValue: 430,
+      bullFairValue: 510,
+      bearFairValue: 290,
+      business: "Broad power-management leader with Electrical Americas, backlog depth, and a new chip-to-grid stack after Boyd Thermal.",
+      why: "Post-Boyd, Eaton can touch cold plates, CDUs, busway, switchgear, UPS, transformers, and controls in one data center architecture.",
+      downside: "Aerospace, backlog, installed base, and regulated electrical infrastructure create more insulation than pure-play cooling companies.",
+      risks: "Boyd integration, premium multiple compression, tariff noise, and competitive pressure from Schneider.",
+      catalysts: "Backlog conversion, Boyd synergy, incremental liquid-cooling credibility, and the planned vehicle/eMobility spin.",
+      verdict: "Not cheap, but the cleanest high-quality compounder in the report.",
+      bullCase: "$480–520",
+      baseCase: "$420–450",
+      bearCase: "$300–320"
+    },
+    {
+      rank: 4,
+      company: "Cummins",
+      ticker: "CMI",
+      label: "Best Adjacent Power-Enablement Name",
+      theme: "Backup power / generators",
+      currentPrice: 338,
+      currentPriceText: "~$325–350",
+      expected12m: 14,
+      expected3yText: "12–18%",
+      rating: "Buy",
+      investmentQuality: 8,
+      valuationAttractiveness: 9,
+      downsideProtection: 9,
+      overallConviction: 8,
+      dcExposure: "Medium / Indirect",
+      nonAiProtection: "Very Strong",
+      replacementRisk: "Medium",
+      marketCap: "~$43B",
+      idealBuy: [295, 320],
+      strongBuyBelow: 275,
+      tooExpensiveAbove: 420,
+      baseFairValue: 380,
+      bullFairValue: 450,
+      bearFairValue: 250,
+      business: "Engine, distribution, and power-systems company with one of the most underappreciated generator-set opportunities in the data center buildout.",
+      why: "Standby power demand scales with every megawatt of new data center capacity and UBS expects the U.S. backup-generator market to nearly double.",
+      downside: "Truck engines, marine, defense, and aftermarket provide the broadest non-AI revenue cushion in the set.",
+      risks: "Truck-cycle weakness, emissions rules, battery competition over the very long term, and competition from Caterpillar.",
+      catalysts: "Data center genset wins, trucking recovery, hydrogen backup-power optionality, and continued buyback support.",
+      verdict: "Cheap adjacent power winner with excellent scenario resilience.",
+      bullCase: "$420–450",
+      baseCase: "$370–400",
+      bearCase: "$250–270"
+    },
+    {
+      rank: 5,
+      company: "Johnson Controls",
+      ticker: "JCI",
+      label: "Best Cyclical Trade",
+      theme: "Chillers + BMS",
+      currentPrice: 135,
+      currentPriceText: "~$130–140",
+      expected12m: 15,
+      expected3yText: "12–16%",
+      rating: "Buy",
+      investmentQuality: 7,
+      valuationAttractiveness: 7,
+      downsideProtection: 7,
+      overallConviction: 7,
+      dcExposure: "High / Direct",
+      nonAiProtection: "Strong",
+      replacementRisk: "Medium",
+      marketCap: "~$55B",
+      idealBuy: [120, 130],
+      strongBuyBelow: 110,
+      tooExpensiveAbove: 175,
+      baseFairValue: 155,
+      bullFairValue: 185,
+      bearFairValue: 100,
+      business: "York chillers, OpenBlue software, Silent-Aire CDU capability, and a huge global service base across building systems.",
+      why: "The CES selloff created a cleaner entry point in a name with both legacy chiller exposure and genuine liquid-cooling adaptation.",
+      downside: "Service revenues, building decarbonization demand, and OpenBlue software soften the capex cycle.",
+      risks: "Persistent chiller-disruption overhang, macro-sensitive construction, and portfolio complexity.",
+      catalysts: "Backlog conversion, OpenBlue wins, Silent-Aire growth, and execution under newer leadership.",
+      verdict: "A better trade than the market panic implied, but less clean than ETN or NVT.",
+      bullCase: "$175–185",
+      baseCase: "$150–160",
+      bearCase: "$100–110"
+    },
+    {
+      rank: 6,
+      company: "Trane Technologies",
+      ticker: "TT",
+      label: "Best Downside-Protected Name",
+      theme: "Chillers + liquid cooling",
+      currentPrice: 466,
+      currentPriceText: "~$466",
+      expected12m: 7.5,
+      expected3yText: "12–16%",
+      rating: "Hold/Buy on Pullback",
+      investmentQuality: 8,
+      valuationAttractiveness: 5,
+      downsideProtection: 9,
+      overallConviction: 7,
+      dcExposure: "High / Direct",
+      nonAiProtection: "Very Strong",
+      replacementRisk: "Medium",
+      marketCap: "~$95B",
+      idealBuy: [400, 420],
+      strongBuyBelow: 370,
+      tooExpensiveAbove: 540,
+      baseFairValue: 490,
+      bullFairValue: 580,
+      bearFairValue: 340,
+      business: "Applied commercial HVAC leader with major chiller share and Thermo King refrigeration, now adding liquid-to-chip capability through Stellar Energy Digital.",
+      why: "Building-level heat rejection does not disappear in a liquid-cooling world, and Trane has broad commercial HVAC and service leverage on top.",
+      downside: "Thermo King is the standout hedge in the entire theme; it insulates the stock if AI capex slows but cold-chain demand holds.",
+      risks: "Premium valuation, more market sensitivity to the NVIDIA cooling narrative, and residential HVAC softness.",
+      catalysts: "Stellar integration, applied booking conversion, AIM Act refrigerant cycle, and buyback support.",
+      verdict: "Excellent quality, but more attractive on pullbacks than at current price.",
+      bullCase: "$560",
+      baseCase: "$490–510",
+      bearCase: "$350–370"
+    },
+    {
+      rank: 7,
+      company: "Vertiv Holdings",
+      ticker: "VRT",
+      label: "Best Pure-Play Cooling Name",
+      theme: "Pure-play cooling + power",
+      currentPrice: 307,
+      currentPriceText: "~$307",
+      expected12m: 2.5,
+      expected3yText: "8–15%",
+      rating: "Hold/Watch",
+      investmentQuality: 10,
+      valuationAttractiveness: 3,
+      downsideProtection: 4,
+      overallConviction: 5,
+      dcExposure: "Very High",
+      nonAiProtection: "Weak",
+      replacementRisk: "Medium-High",
+      marketCap: "~$118B",
+      idealBuy: [220, 245],
+      strongBuyBelow: 185,
+      tooExpensiveAbove: 380,
+      baseFairValue: 310,
+      bullFairValue: 420,
+      bearFairValue: 155,
+      business: "The clearest public-market pure-play on data center power and thermal management with Liebert, Geist, and large NVIDIA-adjacent liquid-cooling exposure.",
+      why: "If the AI buildout keeps compounding at the current pace, Vertiv is among the most direct beneficiaries in the market.",
+      downside: "Backlog and services help, but valuation is doing almost all the work. There is very little multiple support if demand wobbles.",
+      risks: "Extreme valuation, hyperscaler insourcing, faster commoditization in CDUs, tariff exposure, and violent drawdown risk in any sentiment break.",
+      catalysts: "Backlog conversion, liquid-cooling mix increase, BMarko integration, and continued order growth.",
+      verdict: "Brilliant business, dangerous entry point.",
+      bullCase: "$380–420",
+      baseCase: "$300–330",
+      bearCase: "$150–190"
+    },
+    {
+      rank: 8,
+      company: "Caterpillar",
+      ticker: "CAT",
+      label: "Best Large-Cap Backup Power",
+      theme: "Backup power",
+      currentPriceText: "Not specified",
+      expected12m: 10,
+      expected3yText: "10–14%",
+      rating: "Hold",
+      dcExposure: "Medium",
+      nonAiProtection: "Very Strong",
+      replacementRisk: "Low",
+      marketCap: "~$170B",
+      valuation: "Fairly valued (15–16x fwd)"
+    },
+    {
+      rank: 9,
+      company: "Carrier Global",
+      ticker: "CARR",
+      label: "Best Recovering HVAC Play",
+      theme: "Commercial HVAC",
+      currentPriceText: "Watch below $50",
+      expected12m: 7.5,
+      expected3yText: "10–13%",
+      rating: "Hold",
+      dcExposure: "Low-Medium",
+      nonAiProtection: "Strong",
+      replacementRisk: "Medium",
+      marketCap: "~$60B",
+      valuation: "Fair (22x fwd)"
+    },
+    {
+      rank: 10,
+      company: "Emerson Electric",
+      ticker: "EMR",
+      label: "Best Building Automation",
+      theme: "Process automation",
+      currentPriceText: "Buy around $100–108",
+      expected12m: 8,
+      expected3yText: "9–13%",
+      rating: "Hold",
+      dcExposure: "Medium",
+      nonAiProtection: "Strong",
+      replacementRisk: "Low",
+      marketCap: "~$70B",
+      valuation: "Fairly valued"
+    }
+  ],
+  valueChain: [
+    {
+      title: "HVAC Systems",
+      note: "Commercial applied systems with meaningful service margins and replacement cycles.",
+      keyLine: "Moderately mission-critical; pricing power strongest in applied commercial.",
+      names: ["TT", "CARR", "JCI", "LII", "Daikin"]
+    },
+    {
+      title: "Chillers",
+      note: "Facility-level heat rejection remains essential even after chip-level liquid-cooling adoption.",
+      keyLine: "Very sticky given redundancy, design embedding, and service contracts.",
+      names: ["TT", "JCI", "CARR", "Daikin", "MHI"]
+    },
+    {
+      title: "Precision Cooling",
+      note: "CRAC and CRAH remain large installed-base markets even as new high-density AI shifts toward liquid.",
+      keyLine: "Most disrupted layer in the stack, but still supported by a long service tail.",
+      names: ["VRT", "MOD", "Schneider", "Stulz", "Rittal"]
+    },
+    {
+      title: "Liquid Cooling",
+      note: "Cold plates, CDUs, and rack-level thermal systems are the fastest-growing segment at ~20–23% CAGR.",
+      keyLine: "Premium engineering and qualification intensity support higher gross margins.",
+      names: ["VRT", "MOD", "NVT", "Schneider", "CoolIT"]
+    },
+    {
+      title: "Heat Exchangers",
+      note: "Rear-door heat exchangers and industrial HX systems bridge air and liquid architectures.",
+      keyLine: "Relevance may fade in some new builds, but existing deployments create a long runway.",
+      names: ["MOD", "NVT", "Alfa Laval"]
+    },
+    {
+      title: "Fluid Systems",
+      note: "Pumps, valves, manifolds, and piping rise as liquid cooling scales.",
+      keyLine: "Usually an adjacent play rather than the cleanest AI exposure.",
+      names: ["XYL", "WTS", "ROP", "Aalberts", "SPXC"]
+    },
+    {
+      title: "Controls / DCIM",
+      note: "High-switching-cost software and control layers for thermal optimization and power orchestration.",
+      keyLine: "Can support 25–35%+ margins where software mix is strong.",
+      names: ["JCI", "Schneider", "Siemens", "VRT", "EMR"]
+    },
+    {
+      title: "Backup Power / UPS",
+      note: "Five-nines uptime makes standby generation and UPS systems non-negotiable.",
+      keyLine: "One of the most underappreciated demand layers in the report.",
+      names: ["CMI", "CAT", "VRT", "ETN", "ABB"]
+    },
+    {
+      title: "Electrical Distribution",
+      note: "Switchgear, transformers, busway, and power management are the most durable backbone pieces.",
+      keyLine: "Very low disruption risk due to certification, safety, and utility integration.",
+      names: ["ETN", "NVT", "Schneider", "ABB", "GEV"]
+    }
+  ],
+  scenarioColumns: [
+    { key: "s1", name: "S1 AI Boom", note: "20%+ hyperscaler AI capex growth" },
+    { key: "s2", name: "S2 Soft Landing", note: "AI slows, cloud/colo still healthy" },
+    { key: "s3", name: "S3 Bubble Burst", note: "25–35% AI capex cut" },
+    { key: "s4", name: "S4 Industrial Recession", note: "General construction downturn" }
+  ],
+  scenarioRows: [
+    { ticker: "ETN", company: "Eaton", s1: 40, s2: 15, s3: -20, s4: -25, commentary: "Backlog and diversification make Eaton one of the best S2/S3 holders." },
+    { ticker: "TT", company: "Trane", s1: 32.5, s2: 15, s3: -17.5, s4: -30, commentary: "Thermo King and services make Trane the report’s best downside-protected name." },
+    { ticker: "NVT", company: "nVent", s1: 50, s2: 32.5, s3: -10, s4: -20, commentary: "Best relative setup in S2/S3 because it avoids chiller narrative risk and starts cheap." },
+    { ticker: "MOD", company: "Modine", s1: 100, s2: 40, s3: -30, s4: -40, commentary: "Largest upside torque in the AI boom, but also the highest cyclical vulnerability outside VRT." },
+    { ticker: "VRT", company: "Vertiv", s1: 45, s2: 0, s3: -47.5, s4: -60, commentary: "Superb S1 pure-play, but the valuation makes S3/S4 drawdowns brutal." },
+    { ticker: "CMI", company: "Cummins", s1: 30, s2: 15, s3: -10, s4: -30, commentary: "Best S3 resilience among the industrial names because trucking and industrial revenue dominate." }
+  ],
+  portfolios: [
+    {
+      name: "Conservative Basket",
+      description: "Capital preservation plus modest data center participation.",
+      scenario: "S3 drawdown: -15 to -25%",
+      weights: [
+        { ticker: "ETN", weight: 30, color: "#66b8ff" },
+        { ticker: "TT", weight: 25, color: "#4de0d2" },
+        { ticker: "CMI", weight: 25, color: "#f5b659" },
+        { ticker: "JCI", weight: 20, color: "#78e08f" }
+      ]
+    },
+    {
+      name: "Balanced Basket",
+      description: "Growth plus protection with diversified exposure across cooling and power.",
+      scenario: "S3 drawdown: -20 to -30%",
+      weights: [
+        { ticker: "ETN", weight: 25, color: "#66b8ff" },
+        { ticker: "NVT", weight: 20, color: "#4de0d2" },
+        { ticker: "MOD", weight: 15, color: "#ff9d8d" },
+        { ticker: "TT", weight: 15, color: "#f5b659" },
+        { ticker: "CMI", weight: 15, color: "#78e08f" },
+        { ticker: "JCI", weight: 10, color: "#b389ff" }
+      ]
+    },
+    {
+      name: "Aggressive Basket",
+      description: "Maximum AI infrastructure exposure with limited non-AI ballast.",
+      scenario: "S3 drawdown: -35 to -50%",
+      weights: [
+        { ticker: "VRT", weight: 35, color: "#ff7575" },
+        { ticker: "MOD", weight: 25, color: "#ff9d8d" },
+        { ticker: "NVT", weight: 20, color: "#4de0d2" },
+        { ticker: "ETN", weight: 20, color: "#66b8ff" }
+      ]
+    }
+  ],
+  coverage: [
+    ["Americas","VRT","Vertiv Holdings","~$118B","Power + cooling pure-play","Direct, High","9/10","Expensive (70–85x TTM P/E)"],
+    ["Americas","ETN","Eaton Corporation","~$152B","Power management + liquid cooling","Direct, High","9/10","Fairly valued (~28–30x fwd)"],
+    ["Americas","TT","Trane Technologies","~$95B","Chillers + liquid cooling","Direct-Medium, High","8/10","Fairly valued (~31x fwd)"],
+    ["Americas","NVT","nVent Electric","~$14B","Enclosures + liquid cooling","Direct, High","8/10","Cheap (~19x fwd)"],
+    ["Americas","MOD","Modine Manufacturing","~$4B","Thermal / liquid cooling","Direct, High","7/10","Cheap vs. targets"],
+    ["Americas","JCI","Johnson Controls","~$55B","Chillers + BMS / DCIM","Direct-Medium, High","7/10","Fair / Cheap (22x fwd)"],
+    ["Americas","CMI","Cummins","~$43B","Backup generators","Indirect, Medium-High","8/10","Cheap (~14x fwd)"],
+    ["Americas","CAT","Caterpillar","~$170B","Backup generators","Indirect, Medium","8/10","Fairly valued (15–16x fwd)"],
+    ["Americas","GNRC","Generac","~$11B","Entering large-MW generator market","Emerging, Medium","6/10","Fair-Cheap"],
+    ["Americas","CARR","Carrier Global","~$60B","Commercial HVAC","Indirect, Medium","7/10","Fair (22x fwd)"],
+    ["Americas","EMR","Emerson Electric","~$70B","Process automation + controls","Indirect, Medium","7/10","Fairly valued"],
+    ["Americas","XYL","Xylem","~$18B","Water / pumps adjacent","Indirect, Low-Medium","7/10","Fair"],
+    ["Americas","SPXC","SPX Technologies","~$5B","Cooling towers / HVAC","Indirect, Low-Medium","6/10","Fair"],
+    ["Americas","GEV","GE Vernova","~$90B","Gas turbines, grid, power","Indirect, Medium","7/10","Moderately Expensive"],
+    ["Americas","PWR","Quanta Services","~$35B","Electrical construction","Indirect, Medium","7/10","Fair-Expensive"],
+    ["Europe","SU.PA","Schneider Electric","~€130B","DC automation, UPS, liquid cooling","Direct, Very High","9/10","Expensive (~33x fwd P/E)"],
+    ["Europe","SIE.DE","Siemens","~€140B","Building automation + power","Indirect, Medium","8/10","Fairly valued"],
+    ["Europe","ABBN.SW","ABB Ltd.","~CHF75B","Power quality, UPS, drives","Indirect, Medium","8/10","Fairly valued"],
+    ["Europe","ALFA.ST","Alfa Laval","~SEK130B","Heat exchangers","Indirect, Medium","8/10","Fairly valued (22x)"],
+    ["Europe","AALB.AS","Aalberts Industries","~€4B","Precision fluid control","Indirect, Low","7/10","Cheap (15x)"],
+    ["Europe","LEGRAND","Legrand","~€22B","Data center power distribution","Direct, Medium","8/10","Fairly valued"],
+    ["Asia","6367.T","Daikin Industries","~¥6T","Chillers + global cooling","High","8/10","Fair"],
+    ["Asia","7011.T","Mitsubishi Heavy Industries","~¥5T","Chillers + turbines","Medium","7/10","Fair"],
+    ["Asia","6504.T","Fuji Electric","~¥1T","UPS + power systems","Medium","7/10","Fair-Cheap"],
+    ["Asia","6841.T","Yokogawa Electric","~¥700B","Industrial controls","Low-Medium","7/10","Fair"],
+    ["Asia","6501.T","Hitachi","~¥15T","Cooling + power + BMS","Medium","7/10","Fair"]
+  ]
+};
+
+function slugRating(text) {
+  return text.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+}
+
+function ratingColor(rating) {
+  if (rating.includes("Strong Buy")) return "var(--lime)";
+  if (rating.includes("Buy")) return "var(--cyan)";
+  return "var(--amber)";
+}
+
+function showTooltip(html, x, y) {
+  const tip = document.getElementById("tooltip");
+  tip.innerHTML = html;
+  tip.style.left = `${x}px`;
+  tip.style.top = `${y}px`;
+  tip.classList.add("visible");
+  tip.setAttribute("aria-hidden", "false");
+}
+
+function hideTooltip() {
+  const tip = document.getElementById("tooltip");
+  tip.classList.remove("visible");
+  tip.setAttribute("aria-hidden", "true");
+}
+
+function buildRankingBars() {
+  const container = document.getElementById("ranking-bars");
+  const ranked = [...dashboardData.topCompanies].sort((a, b) => b.expected12m - a.expected12m);
+  const max = Math.max(...ranked.map(c => c.expected12m));
+  container.innerHTML = ranked.map(company => {
+    const width = (company.expected12m / max) * 100;
+    return `
+      <div class="bar-row">
+        <div class="bar-label"><strong>${company.ticker}</strong> · ${company.company}</div>
+        <div class="bar-track">
+          <div class="bar-fill" style="width:${width}%; background:${ratingColor(company.rating)}"></div>
+        </div>
+        <div class="bar-value">${company.expected12m.toFixed(1)}%</div>
+      </div>
+    `;
+  }).join("");
+}
+
+function buildSignalStack() {
+  const container = document.getElementById("signal-stack");
+  container.innerHTML = dashboardData.topCompanies.slice(0, 7).map(company => `
+    <div class="callout">
+      <strong>${company.ticker}</strong> · ${company.label}<br>
+      Valuation attractiveness <strong>${company.valuationAttractiveness}/10</strong>,
+      downside protection <strong>${company.downsideProtection}/10</strong>,
+      overall conviction <strong>${company.overallConviction}/10</strong>.<br>
+      <span style="color:var(--muted)">${company.verdict}</span>
+    </div>
+  `).join("");
+}
+
+function buildValueChain() {
+  const container = document.getElementById("value-chain-grid");
+  container.innerHTML = dashboardData.valueChain.map(node => `
+    <div class="chain-node">
+      <h3>${node.title}</h3>
+      <p>${node.note}</p>
+      <p><strong>${node.keyLine}</strong></p>
+      <div class="company-tags">${node.names.map(name => `<span>${name}</span>`).join("")}</div>
+    </div>
+  `).join("");
+}
+
+function buildScatter() {
+  const svg = document.getElementById("scatter-svg");
+  const width = 720;
+  const height = 440;
+  const pad = { top: 26, right: 26, bottom: 56, left: 60 };
+  const xMin = 0;
+  const xMax = 10;
+  const yMin = 0;
+  const yMax = 10;
+  const plotW = width - pad.left - pad.right;
+  const plotH = height - pad.top - pad.bottom;
+
+  const x = val => pad.left + ((val - xMin) / (xMax - xMin)) * plotW;
+  const y = val => height - pad.bottom - ((val - yMin) / (yMax - yMin)) * plotH;
+
+  const lines = [];
+  for (let i = 0; i <= 10; i++) {
+    const px = x(i);
+    const py = y(i);
+    lines.push(`<line x1="${px}" y1="${pad.top}" x2="${px}" y2="${height - pad.bottom}" stroke="rgba(255,255,255,0.06)" />`);
+    lines.push(`<line x1="${pad.left}" y1="${py}" x2="${width - pad.right}" y2="${py}" stroke="rgba(255,255,255,0.06)" />`);
+    if (i < 10) {
+      lines.push(`<text x="${px + (plotW / 10) / 2}" y="${height - 22}" fill="var(--muted)" font-size="12" text-anchor="middle">${i + 1}</text>`);
+      lines.push(`<text x="28" y="${py - (plotH / 10) / 2}" fill="var(--muted)" font-size="12" text-anchor="middle">${10 - i}</text>`);
+    }
+  }
+
+  const dots = dashboardData.topCompanies.slice(0, 7).map(company => {
+    const cx = x(company.valuationAttractiveness);
+    const cy = y(company.downsideProtection);
+    const r = 8 + company.overallConviction * 2.2;
+    const fill = ratingColor(company.rating);
+    return `
+      <g class="scatter-point" data-company="${company.ticker}">
+        <circle cx="${cx}" cy="${cy}" r="${r}" fill="${fill}" fill-opacity=".85" stroke="rgba(255,255,255,.7)" stroke-width="1.4"></circle>
+        <text x="${cx}" y="${cy + 4}" font-size="11" text-anchor="middle" fill="#07111a" font-weight="700">${company.ticker}</text>
+      </g>
+    `;
+  }).join("");
+
+  svg.innerHTML = `
+    ${lines.join("")}
+    <line x1="${pad.left}" y1="${height - pad.bottom}" x2="${width - pad.right}" y2="${height - pad.bottom}" stroke="rgba(255,255,255,.25)"></line>
+    <line x1="${pad.left}" y1="${pad.top}" x2="${pad.left}" y2="${height - pad.bottom}" stroke="rgba(255,255,255,.25)"></line>
+    <text x="${width / 2}" y="${height - 6}" fill="var(--muted)" font-size="13" text-anchor="middle">Valuation Attractiveness</text>
+    <text transform="translate(16 ${height / 2}) rotate(-90)" fill="var(--muted)" font-size="13" text-anchor="middle">Downside Protection</text>
+    <rect x="${x(6)}" y="${pad.top}" width="${plotW * .4}" height="${plotH * .4}" fill="rgba(120,224,143,0.05)" stroke="rgba(120,224,143,0.12)"></rect>
+    <text x="${x(8)}" y="${pad.top + 22}" fill="var(--lime)" font-size="12" text-anchor="middle">Sweet Spot</text>
+    ${dots}
+  `;
+
+  svg.querySelectorAll(".scatter-point").forEach(point => {
+    const company = dashboardData.topCompanies.find(item => item.ticker === point.dataset.company);
+    point.addEventListener("mousemove", event => {
+      showTooltip(
+        `<strong>${company.company} (${company.ticker})</strong><br>
+         Valuation: ${company.valuationAttractiveness}/10<br>
+         Downside protection: ${company.downsideProtection}/10<br>
+         Conviction: ${company.overallConviction}/10<br>
+         Expected 12m return: ${company.expected12m}%`,
+        event.clientX,
+        event.clientY
+      );
+    });
+    point.addEventListener("mouseleave", hideTooltip);
+  });
+}
+
+function cellColor(value) {
+  if (value >= 35) return "rgba(120,224,143,0.26)";
+  if (value >= 10) return "rgba(77,224,210,0.18)";
+  if (value >= 0) return "rgba(245,182,89,0.16)";
+  if (value > -25) return "rgba(255,157,141,0.2)";
+  return "rgba(255,117,117,0.25)";
+}
+
+function buildHeatmap() {
+  const container = document.getElementById("heatmap-grid");
+  const head = [
+    `<div></div>`,
+    ...dashboardData.scenarioColumns.map(col => `<div class="heatmap-head">${col.name}</div>`)
+  ];
+  const rows = dashboardData.scenarioRows.flatMap(row => {
+    const cells = dashboardData.scenarioColumns.map(col => {
+      const val = row[col.key];
+      const sign = val > 0 ? "+" : "";
+      return `<div class="heatmap-cell" data-tooltip="${row.commentary}" style="background:${cellColor(val)}">${sign}${val}%</div>`;
+    });
+    return [
+      `<div class="heatmap-label"><strong>${row.ticker}</strong><br><span style="color:var(--muted)">${row.company}</span></div>`,
+      ...cells
+    ];
+  });
+  container.innerHTML = [...head, ...rows].join("");
+
+  container.querySelectorAll(".heatmap-cell").forEach(cell => {
+    cell.addEventListener("mousemove", event => {
+      showTooltip(cell.dataset.tooltip, event.clientX, event.clientY);
+    });
+    cell.addEventListener("mouseleave", hideTooltip);
+  });
+}
+
+function buildBuyZones() {
+  const container = document.getElementById("buy-zone-grid");
+  const names = dashboardData.topCompanies.slice(0, 7);
+  container.innerHTML = names.map(company => {
+    const min = Math.min(company.bearFairValue, company.strongBuyBelow);
+    const max = Math.max(company.tooExpensiveAbove, company.bullFairValue);
+    const span = max - min;
+    const zoneStart = ((company.idealBuy[0] - min) / span) * 100;
+    const zoneWidth = ((company.idealBuy[1] - company.idealBuy[0]) / span) * 100;
+    const marker = ((company.currentPrice - min) / span) * 100;
+    const strongZone = ((company.strongBuyBelow - min) / span) * 100;
+    return `
+      <div class="buy-card">
+        <h3>${company.ticker} · ${company.company}</h3>
+        <div class="price-line"><span>Current</span><strong>${company.currentPriceText}</strong></div>
+        <div class="price-line"><span>Ideal buy</span><strong>$${company.idealBuy[0]}–${company.idealBuy[1]}</strong></div>
+        <div class="range-track">
+          <div class="range-zone" style="left:0; width:${strongZone}%; background:rgba(120,224,143,.12)"></div>
+          <div class="range-zone" style="left:${zoneStart}%; width:${zoneWidth}%; background:rgba(77,224,210,.25)"></div>
+          <div class="range-marker" style="left:calc(${marker}% - 2px)"></div>
+        </div>
+        <div class="price-line"><span>Base / Bull / Bear</span><span class="mono">$${company.baseFairValue} / $${company.bullFairValue} / $${company.bearFairValue}</span></div>
+        <div class="price-line"><span>12-month midpoint</span><span style="color:${ratingColor(company.rating)}">${company.expected12m}%</span></div>
+      </div>
+    `;
+  }).join("");
+}
+
+function buildPortfolios() {
+  const container = document.getElementById("portfolio-grid");
+  container.innerHTML = dashboardData.portfolios.map(portfolio => {
+    let start = 0;
+    const stops = portfolio.weights.map(item => {
+      const next = start + item.weight;
+      const stop = `${item.color} ${start}% ${next}%`;
+      start = next;
+      return stop;
+    }).join(", ");
+    return `
+      <div class="portfolio-card">
+        <h3 style="font-size:20px; margin:0 0 6px;">${portfolio.name}</h3>
+        <p style="color:var(--muted); margin:0 0 8px; line-height:1.6; font-size:13px;">${portfolio.description}</p>
+        <div class="portfolio-chart" style="background:conic-gradient(${stops})"></div>
+        <div class="portfolio-legend">
+          ${portfolio.weights.map(item => `
+            <div class="portfolio-legend-row">
+              <span><i class="dot" style="background:${item.color}"></i> ${item.ticker}</span>
+              <strong>${item.weight}%</strong>
+            </div>
+          `).join("")}
+        </div>
+        <p style="margin:14px 0 0; color:var(--muted); font-size:13px;">${portfolio.scenario}</p>
+      </div>
+    `;
+  }).join("");
+}
+
+function buildCoverageTable() {
+  const region = document.getElementById("region-filter").value;
+  const query = document.getElementById("search-filter").value.trim().toLowerCase();
+  const body = document.getElementById("coverage-body");
+  const rows = dashboardData.coverage.filter(row => {
+    const matchesRegion = region === "All" || row[0] === region;
+    const haystack = row.join(" ").toLowerCase();
+    return matchesRegion && (!query || haystack.includes(query));
+  });
+
+  body.innerHTML = rows.map(row => `
+    <tr>
+      <td>${row[0]}</td>
+      <td><strong>${row[1]}</strong></td>
+      <td>${row[2]}</td>
+      <td>${row[3]}</td>
+      <td>${row[4]}</td>
+      <td>${row[5]}</td>
+      <td>${row[6]}</td>
+      <td>${row[7]}</td>
+    </tr>
+  `).join("");
+}
+
+function buildDeepDive() {
+  const container = document.getElementById("deep-dive-accordion");
+  container.innerHTML = dashboardData.topCompanies.slice(0, 7).map((company, index) => `
+    <details class="detail-card" ${index === 0 ? "open" : ""}>
+      <summary>
+        <div class="summary-left">
+          <h3>#${company.rank} · ${company.company} (${company.ticker})</h3>
+          <p>${company.label} · ${company.theme} · ${company.rating}</p>
+        </div>
+        <div class="caret">+</div>
+      </summary>
+      <div class="detail-body">
+        <div class="detail-grid">
+          <div class="mini">
+            <h4>Business</h4>
+            <p>${company.business}</p>
+          </div>
+          <div class="mini">
+            <h4>Why It Benefits</h4>
+            <p>${company.why}</p>
+          </div>
+          <div class="mini">
+            <h4>Downside Protection</h4>
+            <p>${company.downside}</p>
+          </div>
+          <div class="mini">
+            <h4>Catalysts</h4>
+            <p>${company.catalysts}</p>
+          </div>
+          <div class="mini">
+            <h4>Risks</h4>
+            <p>${company.risks}</p>
+          </div>
+          <div class="mini">
+            <h4>Verdict</h4>
+            <p>${company.verdict}</p>
+          </div>
+        </div>
+        <div class="detail-grid">
+          <div class="mini"><h4>Current / Ideal</h4><p>${company.currentPriceText}<br>Ideal buy: $${company.idealBuy[0]}–${company.idealBuy[1]}</p></div>
+          <div class="mini"><h4>Bull / Base / Bear</h4><p>${company.bullCase}<br>${company.baseCase}<br>${company.bearCase}</p></div>
+          <div class="mini"><h4>Scorecard</h4><p>Quality ${company.investmentQuality}/10<br>Valuation ${company.valuationAttractiveness}/10<br>Downside ${company.downsideProtection}/10<br>Conviction ${company.overallConviction}/10</p></div>
+        </div>
+      </div>
+    </details>
+  `).join("");
+}
+
+document.getElementById("region-filter").addEventListener("change", buildCoverageTable);
+document.getElementById("search-filter").addEventListener("input", buildCoverageTable);
+window.addEventListener("scroll", hideTooltip, { passive: true });
+
+buildRankingBars();
+buildSignalStack();
+buildValueChain();
+buildScatter();
+buildHeatmap();
+buildBuyZones();
+buildPortfolios();
+buildCoverageTable();
+buildDeepDive();
+</script>
+</body>
+</html>
